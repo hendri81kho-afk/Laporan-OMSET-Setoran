@@ -1,0 +1,6 @@
+{
+  "name": "KIA — Sistem Laporan Omset Multi-Outlet",
+  "description": "Aplikasi laporan omset harian, setoran tunai, portal supervisor, dan dashboard admin multi-brand & multi-outlet oleh KIA (Kreatif Inovasi Aplikasi).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
