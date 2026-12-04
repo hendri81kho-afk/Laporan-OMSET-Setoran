@@ -1,21 +1,2548 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>KIA — Sistem Laporan Omset Multi-Outlet</title>
-    <meta name="description" content="Aplikasi laporan omset harian, setoran tunai, portal supervisor, dan dashboard admin multi-brand & multi-outlet oleh KIA (Kreatif Inovasi Aplikasi)." />
-    <meta property="og:title" content="KIA — Sistem Laporan Omset Multi-Outlet" />
-    <meta property="og:description" content="Aplikasi laporan omset harian, setoran tunai, portal supervisor, dan dashboard admin multi-brand & multi-outlet oleh KIA (Kreatif Inovasi Aplikasi)." />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  </head>
-  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-sky-100 selection:text-sky-900">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OMSETPRO — Laporan Omset & Setoran Multi-Outlet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: #fff !important; color: #000 !important; }
+            .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl { box-shadow: none !important; }
+            .border { border-color: #cbd5e1 !important; }
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
+    <!-- HEADER & NAVIGASI UTAMA -->
+    <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-md no-print">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-white font-bold text-lg shadow">
+                        <i class="fa-solid fa-chart-line"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="font-extrabold text-lg tracking-tight leading-none">OMSET<span class="text-emerald-400">PRO</span></h1>
+                            <span id="cloud-sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> Menghubungkan...
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1">Sistem Laporan Omset & Setoran Tunai Multi-Outlet</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MENU TAB UTAMA -->
+            <nav class="grid grid-cols-4 md:flex gap-1.5 bg-slate-800/80 p-1 rounded-xl border border-slate-700/70">
+                <button onclick="switchTab('kasir')" id="tab-btn-kasir" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition bg-emerald-600 text-white shadow">
+                    <i class="fa-solid fa-cash-register"></i>
+                    <span>Input Omset</span>
+                </button>
+                <button onclick="switchTab('setoran')" id="tab-btn-setoran" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white hover:bg-slate-700/60">
+                    <i class="fa-solid fa-money-bill-transfer"></i>
+                    <span>Setoran Tunai</span>
+                </button>
+                <button onclick="switchTab('supervisor')" id="tab-btn-supervisor" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white hover:bg-slate-700/60">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>Supervisor</span>
+                </button>
+                <button onclick="switchTab('admin')" id="tab-btn-admin" class="tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white hover:bg-slate-700/60">
+                    <i class="fa-solid fa-lock"></i>
+                    <span>Admin</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- TOAST NOTIFIKASI -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0 no-print"></div>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+        <!-- TAB 1: INPUT OMSET HARIAN (KASIR / OUTLET) -->
+        <section id="view-kasir" class="tab-view space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-slate-900 to-slate-800 px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-file-invoice-dollar text-emerald-400"></i>
+                            Form Laporan Omset Harian
+                        </h2>
+                        <p class="text-xs text-slate-300 mt-0.5">Isi rincian penerimaan Cash & EDC Bank, unggah foto bukti closing, lalu kirim laporan otomatis.</p>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 text-xs bg-white/10 px-3 py-1.5 rounded-lg text-emerald-300 font-medium w-fit">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Tersimpan Otomatis
+                    </span>
+                </div>
+
+                <form id="form-omset" onsubmit="submitOmset(event)" class="p-6 space-y-6">
+                    <!-- IDENTITAS OUTLET & TANGGAL -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Brand <span class="text-rose-500">*</span></label>
+                            <select id="kasir-brand" onchange="onBrandChange()" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Outlet <span class="text-rose-500">*</span></label>
+                            <select id="kasir-outlet" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tanggal Omset <span class="text-rose-500">*</span></label>
+                            <input type="date" id="kasir-tanggal" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nama PIC / Kasir <span class="text-rose-500">*</span></label>
+                            <input type="text" id="kasir-pic" placeholder="Contoh: Rina / Shift Malam" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition">
+                        </div>
+                    </div>
+
+                    <hr class="border-slate-100">
+
+                    <!-- PENERIMAAN CASH & EDC BANK -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- KOLOM KIRI: CASH & BUKTI FOTO -->
+                        <div class="lg:col-span-5 space-y-5">
+                            <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4">
+                                <label class="block text-xs font-bold text-emerald-900 uppercase tracking-wider mb-2">
+                                    <i class="fa-solid fa-money-bill-wave mr-1 text-emerald-600"></i> Penerimaan Tunai (Cash)
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-emerald-700">Rp</span>
+                                    <input type="text" id="kasir-cash" inputmode="numeric" value="0" oninput="formatRupiahInput(this); recalculateTotals();" class="w-full rounded-xl border border-emerald-300 bg-white pl-10 pr-4 py-3 text-lg font-extrabold text-emerald-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition">
+                                </div>
+                                <p class="text-[11px] text-emerald-700 mt-1.5">Total uang tunai hasil penjualan fisik di laci kasir.</p>
+                            </div>
+
+                            <!-- FOTO BUKTI CLOSING / STRUK -->
+                            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                                        <i class="fa-solid fa-camera mr-1 text-slate-500"></i> Foto Struk Closing / Bukti Omset
+                                    </label>
+                                    <span class="text-[11px] text-slate-400">Opsional / Rekomendasi</span>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <label class="cursor-pointer flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold transition shadow-sm">
+                                        <i class="fa-solid fa-camera"></i>
+                                        <span>Foto Langsung</span>
+                                        <input type="file" id="kasir-foto-kamera" accept="image/*" capture="environment" onchange="handleBuktiFileChange(event)" class="hidden">
+                                    </label>
+                                    <label class="cursor-pointer flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold transition shadow-sm">
+                                        <i class="fa-solid fa-images"></i>
+                                        <span>Dari Galeri</span>
+                                        <input type="file" id="kasir-foto-galeri" accept="image/*" onchange="handleBuktiFileChange(event)" class="hidden">
+                                    </label>
+                                </div>
+
+                                <!-- PRATINJAU GAMBAR OMSET -->
+                                <div id="kasir-bukti-preview-box" class="hidden relative rounded-xl overflow-hidden border border-slate-300 bg-white">
+                                    <img id="kasir-bukti-preview-img" src="" alt="Preview Bukti Omset" class="w-full max-h-48 object-contain bg-slate-100">
+                                    <button type="button" onclick="clearBuktiPreview()" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-rose-600 text-white flex items-center justify-center shadow hover:bg-rose-700 transition" title="Hapus Foto">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                    <div id="kasir-bukti-info" class="px-3 py-1.5 bg-slate-800 text-white text-[11px] truncate"></div>
+                                </div>
+                            </div>
+
+                            <!-- KETERANGAN OPSIONAL -->
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Keterangan / Catatan (Opsional)</label>
+                                <textarea id="kasir-keterangan" rows="2" placeholder="Contoh: Ada promo bank, event ramai, atau catatan selisih..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- KOLOM KANAN: EDC BANK DINAMIS -->
+                        <div class="lg:col-span-7 flex flex-col justify-between bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
+                            <div>
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                    <div>
+                                        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                            <i class="fa-solid fa-credit-card text-indigo-600"></i>
+                                            Rincian EDC Bank & Non-Tunai
+                                        </h3>
+                                        <p class="text-xs text-slate-500">Nama Bank/EDC bisa diedit langsung, ditambah, atau dihapus sesuai transaksi.</p>
+                                    </div>
+                                    <button type="button" onclick="addEdcRow()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                                        <i class="fa-solid fa-plus"></i> Tambah EDC
+                                    </button>
+                                </div>
+
+                                <div id="edc-rows-container" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1"></div>
+                            </div>
+
+                            <!-- RINGKASAN OTOMATIS -->
+                            <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2 shadow-sm">
+                                <div class="flex justify-between text-xs font-medium text-slate-600">
+                                    <span>Subtotal Tunai (Cash):</span>
+                                    <span id="summary-cash" class="font-bold text-slate-800">Rp 0</span>
+                                </div>
+                                <div class="flex justify-between text-xs font-medium text-slate-600">
+                                    <span>Subtotal Non-Tunai (EDC Bank):</span>
+                                    <span id="summary-edc" class="font-bold text-indigo-700">Rp 0</span>
+                                </div>
+                                <div class="border-t border-dashed border-slate-200 pt-2 flex justify-between items-center">
+                                    <span class="text-sm font-extrabold text-slate-900">TOTAL OMSET:</span>
+                                    <span id="summary-total" class="text-xl font-extrabold text-emerald-600">Rp 0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TOMBOL AKSI FORM OMSET -->
+                    <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 border-t border-slate-100">
+                        <button type="button" onclick="resetFormKasir()" class="px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-rotate-left"></i> Reset Form
+                        </button>
+                        <button type="submit" data-action="save" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold shadow transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> Simpan Laporan
+                        </button>
+                        <button type="submit" data-action="wa-image" class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-bold shadow-md transition flex items-center justify-center gap-2">
+                            <i class="fa-brands fa-whatsapp text-base"></i> Simpan & Kirim WA + Gambar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- TAB 2: SETORAN TUNAI (TERPISAH) -->
+        <section id="view-setoran" class="tab-view hidden space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-teal-800 to-emerald-800 px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-money-bill-transfer text-amber-300"></i>
+                            Form Setoran Tunai ke Bank / Pusat
+                        </h2>
+                        <p class="text-xs text-emerald-100 mt-0.5">Catat penyetoran uang tunai harian lengkap dengan foto bukti transfer/setor bank.</p>
+                    </div>
+                    <span class="inline-flex items-center gap-1.5 text-xs bg-white/15 px-3 py-1.5 rounded-lg text-white font-medium w-fit">
+                        <i class="fa-solid fa-receipt"></i> Terhubung ke Rekap Cash
+                    </span>
+                </div>
+
+                <form id="form-setoran" onsubmit="submitSetoranTunai(event)" class="p-6 space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Brand <span class="text-rose-500">*</span></label>
+                            <select id="setoran-brand" onchange="onSetoranBrandChange()" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Outlet <span class="text-rose-500">*</span></label>
+                            <select id="setoran-outlet" onchange="updateSetoranCashReference()" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tanggal Omset <span class="text-rose-500">*</span></label>
+                            <input type="date" id="setoran-tgl-omset" onchange="updateSetoranCashReference()" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Tanggal Setor <span class="text-rose-500">*</span></label>
+                            <input type="date" id="setoran-tgl-setor" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Nama Penyetor <span class="text-rose-500">*</span></label>
+                            <input type="text" id="setoran-pic" placeholder="Nama PIC / Kasir" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- NOMINAL SETORAN & REFERENSI CASH -->
+                        <div class="lg:col-span-6 space-y-4">
+                            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div>
+                                    <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800 block">Referensi Cash Tercatat (Tgl Omset)</span>
+                                    <span id="setoran-ref-cash" class="text-lg font-extrabold text-amber-900">Rp 0</span>
+                                </div>
+                                <button type="button" onclick="useRecordedCashForSetoran()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition w-fit">
+                                    Gunakan Nominal Ini
+                                </button>
+                            </div>
+
+                            <div class="bg-teal-50/70 border border-teal-200 rounded-2xl p-4 space-y-3">
+                                <label class="block text-xs font-bold text-teal-900 uppercase tracking-wider">
+                                    Nominal Setoran Tunai <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-teal-700">Rp</span>
+                                    <input type="text" id="setoran-nominal" inputmode="numeric" value="0" required oninput="formatRupiahInput(this); calculateSetoranSelisih();" class="w-full rounded-xl border border-teal-300 bg-white pl-10 pr-4 py-3 text-xl font-extrabold text-teal-950 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition">
+                                </div>
+                                <div id="setoran-selisih-box" class="text-xs font-semibold text-slate-600 flex items-center justify-between pt-1">
+                                    <span>Selisih terhadap Cash Omset:</span>
+                                    <span id="setoran-selisih-val" class="font-bold text-slate-800">Rp 0 (Sesuai)</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Keterangan Setoran (Opsional)</label>
+                                <textarea id="setoran-keterangan" rows="2" placeholder="Contoh: Setor via ATM Setor Tunai BCA / Nomor referensi..." class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- FOTO BUKTI SETORAN -->
+                        <div class="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between">
+                                    <label class="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                                        <i class="fa-solid fa-file-image mr-1 text-teal-600"></i> Foto Bukti Setor / Resi Transfer
+                                    </label>
+                                    <span class="text-[11px] text-slate-400">Kamera / Galeri</span>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <label class="cursor-pointer flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition shadow-sm">
+                                        <i class="fa-solid fa-camera"></i>
+                                        <span>Foto Langsung</span>
+                                        <input type="file" id="setoran-foto-kamera" accept="image/*" capture="environment" onchange="handleSetoranFileChange(event)" class="hidden">
+                                    </label>
+                                    <label class="cursor-pointer flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition shadow-sm">
+                                        <i class="fa-solid fa-images"></i>
+                                        <span>Dari Galeri</span>
+                                        <input type="file" id="setoran-foto-galeri" accept="image/*" onchange="handleSetoranFileChange(event)" class="hidden">
+                                    </label>
+                                </div>
+
+                                <div id="setoran-bukti-preview-box" class="hidden relative rounded-xl overflow-hidden border border-slate-300 bg-white">
+                                    <img id="setoran-bukti-preview-img" src="" alt="Preview Bukti Setor" class="w-full max-h-56 object-contain bg-slate-100">
+                                    <button type="button" onclick="clearSetoranPreview()" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-rose-600 text-white flex items-center justify-center shadow hover:bg-rose-700 transition" title="Hapus Foto">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                    <div id="setoran-bukti-info" class="px-3 py-1.5 bg-slate-800 text-white text-[11px] truncate"></div>
+                                </div>
+
+                                <div id="setoran-bukti-placeholder" class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center text-slate-400 text-xs">
+                                    <i class="fa-solid fa-cloud-arrow-up text-2xl mb-1.5 text-slate-300"></i>
+                                    <p>Ambil foto struk setor tunai atau unggah tangkapan layar m-Banking.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TOMBOL AKSI FORM SETORAN -->
+                    <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 border-t border-slate-100">
+                        <button type="button" onclick="resetFormSetoran()" class="px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-rotate-left"></i> Reset Form
+                        </button>
+                        <button type="submit" data-action="save" class="px-5 py-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold shadow transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> Simpan Setoran
+                        </button>
+                        <button type="submit" data-action="wa-image" class="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-bold shadow-md transition flex items-center justify-center gap-2">
+                            <i class="fa-brands fa-whatsapp text-base"></i> Simpan & Kirim WA + Gambar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- TAB 3: PORTAL SUPERVISOR (TERKUNCI PER OUTLET) -->
+        <section id="view-supervisor" class="tab-view hidden space-y-6">
+            <!-- FORM LOGIN KODE AKSES SUPERVISOR -->
+            <div id="spv-login-card" class="max-w-md mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 text-center space-y-5">
+                <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-2xl mx-auto border border-indigo-100">
+                    <i class="fa-solid fa-user-shield"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900">Portal Supervisor Outlet</h2>
+                    <p class="text-xs text-slate-500 mt-1">Masukkan <strong>Kode Akses</strong> yang diberikan oleh Admin. Anda hanya dapat melihat laporan pada outlet tugas Anda.</p>
+                </div>
+
+                <form onsubmit="loginSupervisor(event)" class="space-y-4 text-left">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">Kode Akses Supervisor</label>
+                        <input type="text" id="spv-access-code" placeholder="Contoh: SPV-SNP" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-center text-base font-extrabold uppercase tracking-widest focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition">
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
+                        Masuk ke Outlet Tugas
+                    </button>
+                </form>
+
+                <div class="bg-slate-50 rounded-xl p-3 text-[11px] text-slate-500 border border-slate-200">
+                    <span class="font-semibold text-slate-700">Kode Demo Bawaan:</span> <code class="bg-white px-1.5 py-0.5 rounded border">SPV-SNP</code> atau <code class="bg-white px-1.5 py-0.5 rounded border">SPV-MTG</code>
+                </div>
+            </div>
+
+            <!-- DASHBOARD SUPERVISOR SETELAH LOGIN -->
+            <div id="spv-dashboard" class="hidden space-y-6">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center text-xl font-bold shadow">
+                            <i class="fa-solid fa-store"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span id="spv-badge-brand" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">BRAND</span>
+                                <span class="text-xs text-slate-400">•</span>
+                                <span id="spv-badge-name" class="text-xs font-semibold text-slate-600">Nama Supervisor</span>
+                            </div>
+                            <h2 id="spv-badge-outlet" class="text-xl font-extrabold text-slate-900 mt-0.5">Nama Outlet</h2>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-xl font-medium">
+                            <i class="fa-solid fa-eye-slash mr-1"></i> Terkunci Khusus Outlet Ini
+                        </span>
+                        <button onclick="logoutSupervisor()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition">
+                            <i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KARTU RINGKASAN OUTLET SUPERVISOR -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs font-semibold text-slate-500">Total Omset Outlet</p>
+                        <p id="spv-stat-omset" class="text-xl font-extrabold text-slate-900 mt-1">Rp 0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs font-semibold text-slate-500">Total Penerimaan Cash</p>
+                        <p id="spv-stat-cash" class="text-xl font-extrabold text-emerald-600 mt-1">Rp 0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs font-semibold text-slate-500">Total EDC Bank</p>
+                        <p id="spv-stat-edc" class="text-xl font-extrabold text-indigo-600 mt-1">Rp 0</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                        <p class="text-xs font-semibold text-slate-500">Total Setoran Tunai</p>
+                        <p id="spv-stat-setoran" class="text-xl font-extrabold text-teal-600 mt-1">Rp 0</p>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB SUPERVISOR -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="border-b border-slate-200 px-5 pt-4 flex gap-4">
+                        <button onclick="switchSpvSubTab('omset')" id="spv-subbtn-omset" class="pb-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600">
+                            Riwayat Laporan Omset
+                        </button>
+                        <button onclick="switchSpvSubTab('setoran')" id="spv-subbtn-setoran" class="pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+                            Riwayat Setoran Tunai
+                        </button>
+                    </div>
+
+                    <!-- TABEL OMSET SUPERVISOR -->
+                    <div id="spv-subview-omset" class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                    <th class="py-3 px-4">Tgl Omset</th>
+                                    <th class="py-3 px-4">PIC</th>
+                                    <th class="py-3 px-4 text-right">Cash</th>
+                                    <th class="py-3 px-4 text-right">Total EDC</th>
+                                    <th class="py-3 px-4 text-right">Total Omset</th>
+                                    <th class="py-3 px-4 text-center">Bukti & Detail</th>
+                                </tr>
+                            </thead>
+                            <tbody id="spv-table-omset" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- TABEL SETORAN SUPERVISOR -->
+                    <div id="spv-subview-setoran" class="hidden overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                    <th class="py-3 px-4">Tgl Omset</th>
+                                    <th class="py-3 px-4">Tgl Setor</th>
+                                    <th class="py-3 px-4">Penyetor</th>
+                                    <th class="py-3 px-4 text-right">Nominal Setor</th>
+                                    <th class="py-3 px-4">Keterangan</th>
+                                    <th class="py-3 px-4 text-center">Bukti & Detail</th>
+                                </tr>
+                            </thead>
+                            <tbody id="spv-table-setoran" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: ADMIN PANEL (DILINDUNGI PIN) -->
+        <section id="view-admin" class="tab-view hidden space-y-6">
+            <!-- FORM LOGIN PIN ADMIN -->
+            <div id="admin-login-card" class="max-w-md mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 text-center space-y-5 no-print">
+                <div class="w-14 h-14 rounded-2xl bg-slate-900 text-emerald-400 flex items-center justify-center text-2xl mx-auto shadow">
+                    <i class="fa-solid fa-key"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900">Verifikasi PIN Admin</h2>
+                    <p class="text-xs text-slate-500 mt-1">Masukkan PIN Admin untuk melihat gabungan semua brand, mengedit laporan, mengatur akses supervisor, dan export Excel.</p>
+                </div>
+
+                <form onsubmit="verifyAdminPin(event)" class="space-y-4">
+                    <input type="password" id="admin-pin-input" maxlength="8" inputmode="numeric" placeholder="••••" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-center text-2xl font-extrabold tracking-[0.5em] focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none transition">
+                    <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow transition">
+                        Buka Admin Panel
+                    </button>
+                </form>
+                <p class="text-[11px] text-slate-400">PIN Default: <strong class="text-slate-600">1234</strong></p>
+            </div>
+
+            <!-- KONTEN ADMIN PANEL -->
+            <div id="admin-dashboard" class="hidden space-y-6">
+                <!-- HEADER ADMIN & NAVIGASI SUB-MENU -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 no-print">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-crown text-amber-500"></i>
+                            Admin Control Center
+                        </h2>
+                        <p class="text-xs text-slate-500">Kelola seluruh data omset, setoran tunai, penugasan supervisor, dan master outlet.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="switchAdminSubTab('laporan')" id="admin-subbtn-laporan" class="admin-subbtn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition">
+                            <i class="fa-solid fa-table-list mr-1"></i> Data Omset & Setoran
+                        </button>
+                        <button onclick="switchAdminSubTab('supervisor')" id="admin-subbtn-supervisor" class="admin-subbtn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                            <i class="fa-solid fa-users-gear mr-1"></i> Akses Supervisor
+                        </button>
+                        <button onclick="switchAdminSubTab('master')" id="admin-subbtn-master" class="admin-subbtn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                            <i class="fa-solid fa-store mr-1"></i> Brand, Outlet & EDC
+                        </button>
+                        <button onclick="switchAdminSubTab('security')" id="admin-subbtn-security" class="admin-subbtn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                            <i class="fa-solid fa-shield-halved mr-1"></i> PIN, WA & Cloud
+                        </button>
+                        <button onclick="lockAdmin()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition" title="Kunci Admin">
+                            <i class="fa-solid fa-lock"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB ADMIN 1: DATA OMSET & SETORAN + PRINT + EXCEL -->
+                <div id="admin-subview-laporan" class="space-y-6">
+                    <!-- FILTER & TOMBOL EXPORT / PRINT -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4 no-print">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Filter Brand</label>
+                                <select id="admin-filter-brand" onchange="onAdminBrandFilterChange(); renderAdminDashboard();" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-500">
+                                    <option value="ALL">Semua Brand (Gabungan)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Filter Outlet</label>
+                                <select id="admin-filter-outlet" onchange="renderAdminDashboard()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-500">
+                                    <option value="ALL">Semua Outlet</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Dari Tanggal</label>
+                                <input type="date" id="admin-filter-start" onchange="renderAdminDashboard()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Sampai Tanggal</label>
+                                <input type="date" id="admin-filter-end" onchange="renderAdminDashboard()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-semibold outline-none focus:border-emerald-500">
+                            </div>
+                            <div class="flex items-end gap-2">
+                                <button onclick="window.print()" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                                    <i class="fa-solid fa-print"></i> Print
+                                </button>
+                                <button onclick="exportAdminExcel()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+                                    <i class="fa-solid fa-file-excel"></i> Excel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- JUDUL KHUSUS SAAT PRINT -->
+                    <div class="hidden print-only mb-4">
+                        <h1 class="text-xl font-bold">REKAP LAPORAN OMSET & SETORAN TUNAI</h1>
+                        <p id="print-filter-subtitle" class="text-xs text-slate-600"></p>
+                    </div>
+
+                    <!-- KARTU RINGKASAN ADMIN -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Grand Total Omset</p>
+                            <p id="admin-stat-omset" class="text-xl font-extrabold text-slate-900 mt-1">Rp 0</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Total Cash Diterima</p>
+                            <p id="admin-stat-cash" class="text-xl font-extrabold text-emerald-600 mt-1">Rp 0</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Total EDC Bank</p>
+                            <p id="admin-stat-edc" class="text-xl font-extrabold text-indigo-600 mt-1">Rp 0</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                            <p class="text-xs font-semibold text-slate-500">Total Setoran Tunai</p>
+                            <p id="admin-stat-setoran" class="text-xl font-extrabold text-teal-600 mt-1">Rp 0</p>
+                        </div>
+                    </div>
+
+                    <!-- TABEL 1: RINCIAN LAPORAN OMSET -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-cash-register text-emerald-600"></i>
+                                Rincian Laporan Omset Masuk
+                            </h3>
+                            <span id="admin-count-omset" class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">0 Laporan</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                        <th class="py-3 px-4">Tanggal</th>
+                                        <th class="py-3 px-4">Brand / Outlet</th>
+                                        <th class="py-3 px-4">PIC</th>
+                                        <th class="py-3 px-4 text-right">Cash</th>
+                                        <th class="py-3 px-4 text-right">EDC Bank</th>
+                                        <th class="py-3 px-4 text-right">Total Omset</th>
+                                        <th class="py-3 px-4 text-center no-print">Aksi Admin</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-table-omset" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- TABEL 2: RINCIAN SETORAN TUNAI -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-money-bill-transfer text-teal-600"></i>
+                                Rincian Setoran Tunai
+                            </h3>
+                            <span id="admin-count-setoran" class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">0 Setoran</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                        <th class="py-3 px-4">Tgl Omset</th>
+                                        <th class="py-3 px-4">Tgl Setor</th>
+                                        <th class="py-3 px-4">Brand / Outlet</th>
+                                        <th class="py-3 px-4">Penyetor</th>
+                                        <th class="py-3 px-4 text-right">Nominal Setor</th>
+                                        <th class="py-3 px-4">Keterangan</th>
+                                        <th class="py-3 px-4 text-center no-print">Aksi Admin</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-table-setoran" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB ADMIN 2: KELOLA AKSES SUPERVISOR PER OUTLET -->
+                <div id="admin-subview-supervisor" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5 no-print">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-extrabold text-slate-900">Penugasan & Kode Akses Supervisor</h3>
+                            <p class="text-xs text-slate-500">Tentukan outlet tugas untuk tiap Supervisor. Supervisor hanya bisa melihat data pada outlet yang ditugaskan.</p>
+                        </div>
+                        <button onclick="openSpvModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm w-fit transition">
+                            <i class="fa-solid fa-user-plus"></i> Tambah Supervisor
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                    <th class="py-3 px-4">Nama Supervisor</th>
+                                    <th class="py-3 px-4">Brand Tugas</th>
+                                    <th class="py-3 px-4">Outlet Tugas (Terkunci)</th>
+                                    <th class="py-3 px-4">Kode Akses Login</th>
+                                    <th class="py-3 px-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-spv-list" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB ADMIN 3: MASTER BRAND, OUTLET & DEFAULT EDC -->
+                <div id="admin-subview-master" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6 no-print">
+                    <!-- KELOLA BRAND -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-tag text-emerald-600"></i> Daftar Brand
+                        </h3>
+                        <div class="flex gap-2">
+                            <input type="text" id="new-brand-name" placeholder="Nama Brand Baru..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-emerald-500">
+                            <button onclick="addBrand()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Tambah</button>
+                        </div>
+                        <ul id="admin-brand-list" class="divide-y divide-slate-100 text-sm"></ul>
+                    </div>
+
+                    <!-- KELOLA OUTLET -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-store text-indigo-600"></i> Daftar Outlet per Brand
+                        </h3>
+                        <div class="space-y-2">
+                            <select id="new-outlet-brand" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold outline-none focus:border-indigo-500"></select>
+                            <div class="flex gap-2">
+                                <input type="text" id="new-outlet-name" placeholder="Nama Outlet Baru..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-indigo-500">
+                                <button onclick="addOutlet()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Tambah</button>
+                            </div>
+                        </div>
+                        <ul id="admin-outlet-list" class="divide-y divide-slate-100 text-sm max-h-72 overflow-y-auto"></ul>
+                    </div>
+
+                    <!-- KELOLA DEFAULT EDC BANK -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-credit-card text-amber-600"></i> Template EDC Bank Bawaan
+                        </h3>
+                        <div class="flex gap-2">
+                            <input type="text" id="new-edc-name" placeholder="Contoh: EDC BRI / QRIS..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs outline-none focus:border-amber-500">
+                            <button onclick="addDefaultEdc()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Tambah</button>
+                        </div>
+                        <ul id="admin-edc-list" class="divide-y divide-slate-100 text-sm"></ul>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB ADMIN 4: KEAMANAN PIN, NOMOR WA & KONFIGURASI CLOUD -->
+                <div id="admin-subview-security" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6 no-print">
+                    <div class="space-y-6">
+                        <!-- NOMOR WA TUJUAN DEFAULT -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+                            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                <i class="fa-brands fa-whatsapp text-emerald-600 text-base"></i> Nomor WhatsApp Tujuan Laporan
+                            </h3>
+                            <p class="text-xs text-slate-500">Opsional: Isi dengan kode negara tanpa tanda + (contoh: <code class="bg-slate-100 px-1 rounded">6281234567890</code>) agar pengiriman WA langsung menuju nomor Owner/Finance.</p>
+                            <div class="flex gap-2">
+                                <input type="text" id="admin-wa-number" placeholder="62812xxxxxxxx" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-emerald-500">
+                                <button onclick="saveAdminWaNumber()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan WA</button>
+                            </div>
+                        </div>
+
+                        <!-- GANTI PIN ADMIN -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+                            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-key text-slate-700"></i> Ubah PIN Admin
+                            </h3>
+                            <div class="flex gap-2">
+                                <input type="password" id="admin-new-pin" maxlength="8" inputmode="numeric" placeholder="PIN Baru (Min. 4 digit)" class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-slate-800">
+                                <button onclick="changeAdminPin()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Perbarui PIN</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KONFIGURASI CLOUD PUBLIK -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+                        <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-cloud text-sky-600"></i> Konfigurasi Cloud Publik
+                        </h3>
+                        <p class="text-xs text-slate-500">Koneksi cloud bawaan sudah tertanam otomatis. Anda hanya perlu mengubah bagian ini jika ingin mengganti project Firebase lainnya.</p>
+                        <textarea id="admin-custom-cloud-json" rows="5" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", ...}' class="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 font-mono text-xs outline-none focus:bg-white focus:border-sky-500"></textarea>
+                        <div class="flex gap-2 justify-end">
+                            <button onclick="resetCustomCloudConfig()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs font-bold">Reset ke Bawaan</button>
+                            <button onclick="saveCustomCloudConfig()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Simpan & Hubungkan</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL 1: DETAIL LAPORAN & PRATINJAU BUKTI FOTO -->
+    <div id="modal-detail" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+                <h3 id="modal-detail-title" class="font-extrabold text-slate-900 text-base">Detail Laporan</h3>
+                <button onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="modal-detail-body" class="p-5 space-y-4 text-sm"></div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: EDIT LAPORAN OMSET (KHUSUS ADMIN) -->
+    <div id="modal-edit-omset" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+                <h3 class="font-extrabold text-slate-900 text-base">Edit Laporan Omset (Admin)</h3>
+                <button onclick="closeEditOmsetModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="saveEditedOmset(event)" class="p-5 space-y-4 text-sm">
+                <input type="hidden" id="edit-omset-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Brand</label>
+                        <select id="edit-omset-brand" onchange="onEditOmsetBrandChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Outlet</label>
+                        <select id="edit-omset-outlet" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Omset</label>
+                        <input type="date" id="edit-omset-tanggal" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">PIC / Kasir</label>
+                        <input type="text" id="edit-omset-pic" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Penerimaan Cash (Rp)</label>
+                    <input type="text" id="edit-omset-cash" inputmode="numeric" oninput="formatRupiahInput(this); recalculateEditTotals();" class="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 px-3 py-2 font-bold text-emerald-900">
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-xs font-bold text-slate-700">Rincian EDC Bank</label>
+                        <button type="button" onclick="addEditEdcRow()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">+ Tambah EDC</button>
+                    </div>
+                    <div id="edit-edc-container" class="space-y-2"></div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan</label>
+                    <textarea id="edit-omset-keterangan" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></textarea>
+                </div>
+
+                <div class="bg-slate-50 p-3 rounded-xl flex justify-between items-center font-bold">
+                    <span>Total Omset Baru:</span>
+                    <span id="edit-omset-total-preview" class="text-base text-emerald-600">Rp 0</span>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditOmsetModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 3: EDIT SETORAN TUNAI (KHUSUS ADMIN) -->
+    <div id="modal-edit-setoran" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="font-extrabold text-slate-900 text-base">Edit Setoran Tunai (Admin)</h3>
+                <button onclick="closeEditSetoranModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="saveEditedSetoran(event)" class="p-5 space-y-4 text-sm">
+                <input type="hidden" id="edit-setoran-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Brand</label>
+                        <select id="edit-setoran-brand" onchange="onEditSetoranBrandChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Outlet</label>
+                        <select id="edit-setoran-outlet" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Omset</label>
+                        <input type="date" id="edit-setoran-tgl-omset" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tanggal Setor</label>
+                        <input type="date" id="edit-setoran-tgl-setor" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Penyetor</label>
+                    <input type="text" id="edit-setoran-pic" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nominal Setoran (Rp)</label>
+                    <input type="text" id="edit-setoran-nominal" inputmode="numeric" oninput="formatRupiahInput(this)" required class="w-full rounded-xl border border-teal-300 bg-teal-50/40 px-3 py-2 font-bold text-teal-950">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Keterangan</label>
+                    <textarea id="edit-setoran-keterangan" rows="2" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditSetoranModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 4: TAMBAH / EDIT PENUGASAN SUPERVISOR -->
+    <div id="modal-spv" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 id="modal-spv-title" class="font-extrabold text-slate-900 text-base">Atur Akses Supervisor</h3>
+                <button onclick="closeSpvModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form onsubmit="saveSpvAssignment(event)" class="p-5 space-y-4 text-sm">
+                <input type="hidden" id="spv-form-id">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Nama Supervisor</label>
+                    <input type="text" id="spv-form-name" placeholder="Contoh: Budi Santoso" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Brand Tugas</label>
+                    <select id="spv-form-brand" onchange="onSpvFormBrandChange()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Outlet Tugas (Hanya Outlet Ini yang Terlihat)</label>
+                    <select id="spv-form-outlet" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Kode Akses Login</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="spv-form-code" placeholder="SPV-XXX" required class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs font-extrabold uppercase tracking-wider">
+                        <button type="button" onclick="generateRandomSpvCode()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Acak</button>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeSpvModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold">Batal</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Simpan Akses</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 5: BANTUAN KIRIM GAMBAR WA DI DESKTOP -->
+    <div id="modal-wa-guide" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between">
+                <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
+                    <i class="fa-brands fa-whatsapp text-emerald-600 text-xl"></i>
+                    Kirim Laporan + Gambar ke WA
+                </h3>
+                <button onclick="closeWaGuideModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                Teks laporan sudah otomatis tersalin ke clipboard dan tab WhatsApp telah dibuka. Untuk melampirkan fotonya di WhatsApp Web/Desktop:
+            </p>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center space-y-2">
+                <img id="wa-guide-img" src="" alt="Bukti" class="max-h-40 mx-auto rounded-lg object-contain">
+                <button type="button" onclick="copyImageToClipboardFromGuide()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-copy"></i> Salin Gambar (Lalu Ctrl+V di Chat WA)
+                </button>
+            </div>
+            <div class="flex justify-end">
+                <button type="button" onclick="closeWaGuideModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Selesai</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT APLIKASI & SINKRONISASI CLOUD REAL-TIME -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Konfigurasi Kunci Penyimpanan & App ID
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'omsetpro-public-v1';
+        const BUILTIN_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBffBrQfFYnS_r4iyrYSfsGL0oaGtfP8-Q",
+            authDomain: "omsetpro-cloud-13437.firebaseapp.com",
+            projectId: "omsetpro-cloud-13437",
+            storageBucket: "omsetpro-cloud-13437.firebasestorage.app",
+            messagingSenderId: "787599007898",
+            appId: "1:787599007898:web:dd382bbd15ff068bd83f23"
+        };
+
+        const STORAGE_KEYS = {
+            CONFIG: 'omsetpro_config_v3',
+            REPORTS: 'omsetpro_reports_v3',
+            SETORAN: 'omsetpro_setoran_v3',
+            CLOUD_CONFIG: 'omsetpro_custom_firebase_v1'
+        };
+
+        const DEFAULT_CONFIG = {
+            pin: '1234',
+            waNumber: '',
+            brands: {
+                'Kopi Nusantara': ['Outlet Senopati', 'Outlet Menteng', 'Outlet Kemang'],
+                'Ayam Geprek Juara': ['Cabang Tebet', 'Cabang Sudirman']
+            },
+            defaultEdcs: ['EDC BCA', 'EDC Mandiri', 'EDC BNI', 'QRIS Statis'],
+            supervisors: [
+                { id: 'spv-1', name: 'Budi (SPV Senopati)', brand: 'Kopi Nusantara', outlet: 'Outlet Senopati', code: 'SPV-SNP' },
+                { id: 'spv-2', name: 'Sari (SPV Menteng)', brand: 'Kopi Nusantara', outlet: 'Outlet Menteng', code: 'SPV-MTG' }
+            ]
+        };
+
+        // State Aplikasi
+        let appConfig = JSON.parse(localStorage.getItem(STORAGE_KEYS.CONFIG)) || structuredClone(DEFAULT_CONFIG);
+        let reportsData = JSON.parse(localStorage.getItem(STORAGE_KEYS.REPORTS)) || [];
+        let setoranData = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETORAN)) || [];
+        let currentSpvSession = null;
+        let isAdminUnlocked = false;
+        let currentKasirBukti = null;
+        let currentSetoranBukti = null;
+        let currentWaGuideImage = null;
+
+        // State Cloud Firestore
+        let db = null;
+        let cloudReady = false;
+
+        function updateCloudBadge(status, text) {
+            const badge = document.getElementById('cloud-sync-badge');
+            if (!badge) return;
+            if (status === 'connected') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-500/40';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> ${text}`;
+            } else if (status === 'offline') {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-950/90 text-amber-300 border border-amber-500/40';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> ${text}`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700';
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span> ${text}`;
+            }
+        }
+
+        async function initCloudSync() {
+            let firebaseConfig = null;
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+                } else {
+                    const customSaved = localStorage.getItem(STORAGE_KEYS.CLOUD_CONFIG);
+                    if (customSaved) {
+                        firebaseConfig = JSON.parse(customSaved);
+                    } else {
+                        firebaseConfig = BUILTIN_FIREBASE_CONFIG;
+                    }
+                }
+            } catch (e) {
+                console.warn('Konfigurasi cloud belum valid:', e);
+                firebaseConfig = BUILTIN_FIREBASE_CONFIG;
+            }
+
+            if (!firebaseConfig || !firebaseConfig.apiKey) {
+                updateCloudBadge('offline', 'Mode Lokal (Offline)');
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                cloudReady = true;
+                updateCloudBadge('connected', 'Cloud Real-Time Aktif');
+                startRealtimeListeners();
+            } catch (err) {
+                console.error('Gagal menghubungkan ke Cloud:', err);
+                updateCloudBadge('offline', 'Mode Lokal (Cek Domain/Rules)');
+            }
+        }
+
+        function startRealtimeListeners() {
+            if (!cloudReady || !db) return;
+
+            const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'main');
+            onSnapshot(configDocRef, (snap) => {
+                if (snap.exists()) {
+                    const remoteCfg = snap.data();
+                    appConfig = { ...structuredClone(DEFAULT_CONFIG), ...remoteCfg };
+                    localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(appConfig));
+                    refreshAllDropdowns();
+                    if (isAdminUnlocked) {
+                        renderAdminMasterLists();
+                        renderAdminSpvList();
+                    }
+                } else {
+                    setDoc(configDocRef, appConfig).catch(() => {});
+                }
+            }, (err) => console.warn('Sync config error:', err));
+
+            const omsetColRef = collection(db, 'artifacts', appId, 'public', 'data', 'omset_reports');
+            onSnapshot(omsetColRef, (snapshot) => {
+                const remoteReports = [];
+                snapshot.forEach((docSnap) => {
+                    remoteReports.push(docSnap.data());
+                });
+                remoteReports.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                reportsData = remoteReports;
+                localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(reportsData));
+                updateSetoranCashReference();
+                if (currentSpvSession) renderSupervisorDashboard();
+                if (isAdminUnlocked) renderAdminDashboard();
+            }, (err) => console.warn('Sync omset error:', err));
+
+            const setoranColRef = collection(db, 'artifacts', appId, 'public', 'data', 'setoran_reports');
+            onSnapshot(setoranColRef, (snapshot) => {
+                const remoteSetoran = [];
+                snapshot.forEach((docSnap) => {
+                    remoteSetoran.push(docSnap.data());
+                });
+                remoteSetoran.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                setoranData = remoteSetoran;
+                localStorage.setItem(STORAGE_KEYS.SETORAN, JSON.stringify(setoranData));
+                if (currentSpvSession) renderSupervisorDashboard();
+                if (isAdminUnlocked) renderAdminDashboard();
+            }, (err) => console.warn('Sync setoran error:', err));
+        }
+
+        function saveConfig() {
+            localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(appConfig));
+            if (cloudReady && db) {
+                const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'main');
+                setDoc(configDocRef, appConfig).catch((e) => console.warn('Gagal sync config:', e));
+            }
+        }
+
+        function saveOmsetItem(item) {
+            const idx = reportsData.findIndex(r => r.id === item.id);
+            if (idx >= 0) reportsData[idx] = item;
+            else reportsData.unshift(item);
+            localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(reportsData));
+
+            if (cloudReady && db) {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'omset_reports', item.id);
+                setDoc(docRef, item).catch((e) => console.warn('Gagal upload omset:', e));
+            }
+        }
+
+        function deleteOmsetItem(id) {
+            reportsData = reportsData.filter(r => r.id !== id);
+            localStorage.setItem(STORAGE_KEYS.REPORTS, JSON.stringify(reportsData));
+            if (cloudReady && db) {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'omset_reports', id);
+                deleteDoc(docRef).catch((e) => console.warn('Gagal hapus omset:', e));
+            }
+        }
+
+        function saveSetoranItem(item) {
+            const idx = setoranData.findIndex(s => s.id === item.id);
+            if (idx >= 0) setoranData[idx] = item;
+            else setoranData.unshift(item);
+            localStorage.setItem(STORAGE_KEYS.SETORAN, JSON.stringify(setoranData));
+
+            if (cloudReady && db) {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'setoran_reports', item.id);
+                setDoc(docRef, item).catch((e) => console.warn('Gagal upload setoran:', e));
+            }
+        }
+
+        function deleteSetoranItem(id) {
+            setoranData = setoranData.filter(s => s.id !== id);
+            localStorage.setItem(STORAGE_KEYS.SETORAN, JSON.stringify(setoranData));
+            if (cloudReady && db) {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'setoran_reports', id);
+                deleteDoc(docRef).catch((e) => console.warn('Gagal hapus setoran:', e));
+            }
+        }
+
+        // HELPER FORMATTER & UI
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            return new Date(now.getTime() - offset).toISOString().split('T')[0];
+        }
+
+        function formatRupiah(angka) {
+            const num = Number(angka) || 0;
+            return 'Rp ' + num.toLocaleString('id-ID');
+        }
+
+        function parseRupiah(str) {
+            if (typeof str === 'number') return str;
+            if (!str) return 0;
+            const cleaned = String(str).replace(/[^0-9]/g, '');
+            return parseInt(cleaned, 10) || 0;
+        }
+
+        function formatRupiahInput(el) {
+            const val = parseRupiah(el.value);
+            el.value = val.toLocaleString('id-ID');
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-800',
+                info: 'bg-indigo-600 text-white border-indigo-800'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-exclamation text-white',
+                info: 'fa-circle-info text-white'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border-l-4 text-xs font-semibold transition-all transform translate-y-2 opacity-0 ${colors[type] || colors.success}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.success} text-base"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = 'tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-300 hover:text-white hover:bg-slate-700/60';
+            });
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            if (activeBtn) {
+                activeBtn.className = 'tab-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition bg-emerald-600 text-white shadow';
+            }
+
+            if (tabName === 'setoran') {
+                updateSetoranCashReference();
+            } else if (tabName === 'supervisor' && currentSpvSession) {
+                renderSupervisorDashboard();
+            } else if (tabName === 'admin' && isAdminUnlocked) {
+                renderAdminDashboard();
+            }
+        }
+
+        // KOMPRESI GAMBAR OTOMATIS
+        function compressImageFile(file) {
+            return new Promise((resolve, reject) => {
+                if (!file || !file.type.startsWith('image/')) {
+                    reject(new Error('File harus berupa gambar'));
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 720;
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > MAX_WIDTH) {
+                            height = Math.round((height * MAX_WIDTH) / width);
+                            width = MAX_WIDTH;
+                        }
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+                        resolve({
+                            name: file.name || 'bukti_foto.jpg',
+                            dataUrl: dataUrl
+                        });
+                    };
+                    img.onerror = () => reject(new Error('Gagal memproses gambar'));
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => reject(new Error('Gagal membaca file'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // POPULASI DROPDOWN BRAND & OUTLET
+        function refreshAllDropdowns() {
+            const brands = Object.keys(appConfig.brands);
+
+            const kasirBrand = document.getElementById('kasir-brand');
+            const prevKasirBrand = kasirBrand.value;
+            kasirBrand.innerHTML = brands.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+            if (brands.includes(prevKasirBrand)) kasirBrand.value = prevKasirBrand;
+            onBrandChange();
+
+            const setoranBrand = document.getElementById('setoran-brand');
+            const prevSetoranBrand = setoranBrand.value;
+            setoranBrand.innerHTML = brands.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+            if (brands.includes(prevSetoranBrand)) setoranBrand.value = prevSetoranBrand;
+            onSetoranBrandChange();
+
+            const adminFilterBrand = document.getElementById('admin-filter-brand');
+            const prevAdminBrand = adminFilterBrand.value;
+            adminFilterBrand.innerHTML = `<option value="ALL">Semua Brand (Gabungan)</option>` +
+                brands.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+            adminFilterBrand.value = (prevAdminBrand === 'ALL' || brands.includes(prevAdminBrand)) ? prevAdminBrand : 'ALL';
+            onAdminBrandFilterChange();
+
+            const newOutletBrand = document.getElementById('new-outlet-brand');
+            if (newOutletBrand) {
+                newOutletBrand.innerHTML = brands.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+            }
+        }
+
+        function onBrandChange() {
+            const brand = document.getElementById('kasir-brand').value;
+            const outlets = appConfig.brands[brand] || [];
+            const outletEl = document.getElementById('kasir-outlet');
+            const prev = outletEl.value;
+            outletEl.innerHTML = outlets.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+            if (outlets.includes(prev)) outletEl.value = prev;
+        }
+
+        function onSetoranBrandChange() {
+            const brand = document.getElementById('setoran-brand').value;
+            const outlets = appConfig.brands[brand] || [];
+            const outletEl = document.getElementById('setoran-outlet');
+            const prev = outletEl.value;
+            outletEl.innerHTML = outlets.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+            if (outlets.includes(prev)) outletEl.value = prev;
+            updateSetoranCashReference();
+        }
+
+        function onAdminBrandFilterChange() {
+            const brand = document.getElementById('admin-filter-brand').value;
+            const outletEl = document.getElementById('admin-filter-outlet');
+            if (brand === 'ALL') {
+                outletEl.innerHTML = `<option value="ALL">Semua Outlet</option>`;
+            } else {
+                const outlets = appConfig.brands[brand] || [];
+                outletEl.innerHTML = `<option value="ALL">Semua Outlet (${escapeHtml(brand)})</option>` +
+                    outlets.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+            }
+        }
+
+        // TAB 1: LOGIKA INPUT OMSET KASIR
+        function initDefaultEdcRows() {
+            const container = document.getElementById('edc-rows-container');
+            container.innerHTML = '';
+            (appConfig.defaultEdcs || ['EDC BCA', 'EDC Mandiri']).forEach(bankName => {
+                addEdcRow(bankName, 0);
+            });
+            recalculateTotals();
+        }
+
+        function addEdcRow(bankName = '', amount = 0) {
+            const container = document.getElementById('edc-rows-container');
+            const row = document.createElement('div');
+            row.className = 'edc-row flex items-center gap-2 bg-white p-2 rounded-xl border border-slate-200 shadow-2xs';
+            row.innerHTML = `
+                <input type="text" placeholder="Nama Bank / EDC..." value="${escapeHtml(bankName)}" class="edc-name flex-1 min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-800 focus:bg-white focus:border-indigo-500 outline-none">
+                <div class="relative w-36 sm:w-44">
+                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+                    <input type="text" inputmode="numeric" value="${Number(amount).toLocaleString('id-ID')}" oninput="formatRupiahInput(this); recalculateTotals();" class="edc-amount w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-2.5 py-2 text-xs sm:text-sm font-bold text-right text-indigo-900 focus:bg-white focus:border-indigo-500 outline-none">
+                </div>
+                <button type="button" onclick="this.closest('.edc-row').remove(); recalculateTotals();" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition" title="Hapus Baris">
+                    <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+            `;
+            container.appendChild(row);
+        }
+
+        function recalculateTotals() {
+            const cash = parseRupiah(document.getElementById('kasir-cash').value);
+            let totalEdc = 0;
+            document.querySelectorAll('#edc-rows-container .edc-row').forEach(row => {
+                totalEdc += parseRupiah(row.querySelector('.edc-amount').value);
+            });
+            const grandTotal = cash + totalEdc;
+
+            document.getElementById('summary-cash').textContent = formatRupiah(cash);
+            document.getElementById('summary-edc').textContent = formatRupiah(totalEdc);
+            document.getElementById('summary-total').textContent = formatRupiah(grandTotal);
+        }
+
+        async function handleBuktiFileChange(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                const compressed = await compressImageFile(file);
+                currentKasirBukti = compressed;
+                document.getElementById('kasir-bukti-preview-img').src = compressed.dataUrl;
+                document.getElementById('kasir-bukti-info').textContent = compressed.name;
+                document.getElementById('kasir-bukti-preview-box').classList.remove('hidden');
+                showToast('Foto bukti omset berhasil dilampirkan', 'success');
+            } catch (err) {
+                showToast(err.message || 'Gagal memuat foto', 'error');
+            }
+            event.target.value = '';
+        }
+
+        function clearBuktiPreview() {
+            currentKasirBukti = null;
+            document.getElementById('kasir-bukti-preview-box').classList.add('hidden');
+            document.getElementById('kasir-bukti-preview-img').src = '';
+        }
+
+        function resetFormKasir() {
+            document.getElementById('kasir-cash').value = '0';
+            document.getElementById('kasir-keterangan').value = '';
+            clearBuktiPreview();
+            initDefaultEdcRows();
+        }
+
+        function submitOmset(event) {
+            event.preventDefault();
+            const submitter = event.submitter;
+            const action = submitter ? submitter.dataset.action : 'save';
+
+            const brand = document.getElementById('kasir-brand').value;
+            const outlet = document.getElementById('kasir-outlet').value;
+            const tanggal = document.getElementById('kasir-tanggal').value;
+            const pic = document.getElementById('kasir-pic').value.trim();
+            const cash = parseRupiah(document.getElementById('kasir-cash').value);
+            const keterangan = document.getElementById('kasir-keterangan').value.trim();
+
+            const edcDetails = [];
+            let totalEdc = 0;
+            document.querySelectorAll('#edc-rows-container .edc-row').forEach(row => {
+                const bank = row.querySelector('.edc-name').value.trim() || 'EDC Lainnya';
+                const amount = parseRupiah(row.querySelector('.edc-amount').value);
+                if (amount > 0) {
+                    edcDetails.push({ bank, amount });
+                    totalEdc += amount;
+                }
+            });
+
+            const totalOmset = cash + totalEdc;
+            if (totalOmset <= 0) {
+                showToast('Total omset tidak boleh Rp 0', 'error');
+                return;
+            }
+
+            const newReport = {
+                id: 'OMS-' + Date.now(),
+                brand,
+                outlet,
+                tanggal,
+                pic,
+                cash,
+                edcDetails,
+                totalEdc,
+                totalOmset,
+                keterangan,
+                bukti: currentKasirBukti,
+                createdAt: new Date().toISOString()
+            };
+
+            saveOmsetItem(newReport);
+            showToast(`Laporan Omset ${outlet} (${formatRupiah(totalOmset)}) tersimpan!`, 'success');
+
+            if (action === 'wa-image') {
+                shareOmsetToWhatsApp(newReport);
+            }
+
+            resetFormKasir();
+        }
+
+        // TAB 2: LOGIKA SETORAN TUNAI
+        function updateSetoranCashReference() {
+            const brand = document.getElementById('setoran-brand').value;
+            const outlet = document.getElementById('setoran-outlet').value;
+            const tglOmset = document.getElementById('setoran-tgl-omset').value;
+
+            const matchingReports = reportsData.filter(r =>
+                r.brand === brand && r.outlet === outlet && r.tanggal === tglOmset
+            );
+            const recordedCash = matchingReports.reduce((sum, r) => sum + (Number(r.cash) || 0), 0);
+            document.getElementById('setoran-ref-cash').textContent = formatRupiah(recordedCash);
+            document.getElementById('setoran-ref-cash').dataset.val = recordedCash;
+            calculateSetoranSelisih();
+        }
+
+        function useRecordedCashForSetoran() {
+            const refVal = parseInt(document.getElementById('setoran-ref-cash').dataset.val || '0', 10);
+            document.getElementById('setoran-nominal').value = refVal.toLocaleString('id-ID');
+            calculateSetoranSelisih();
+        }
+
+        function calculateSetoranSelisih() {
+            const refVal = parseInt(document.getElementById('setoran-ref-cash').dataset.val || '0', 10);
+            const setorVal = parseRupiah(document.getElementById('setoran-nominal').value);
+            const selisih = setorVal - refVal;
+            const el = document.getElementById('setoran-selisih-val');
+
+            if (selisih === 0) {
+                el.className = 'font-bold text-emerald-600';
+                el.textContent = 'Rp 0 (Sesuai Cash Omset)';
+            } else if (selisih < 0) {
+                el.className = 'font-bold text-rose-600';
+                el.textContent = `${formatRupiah(selisih)} (Kurang Setor)`;
+            } else {
+                el.className = 'font-bold text-indigo-600';
+                el.textContent = `+${formatRupiah(selisih)} (Lebih Setor)`;
+            }
+        }
+
+        async function handleSetoranFileChange(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                const compressed = await compressImageFile(file);
+                currentSetoranBukti = compressed;
+                document.getElementById('setoran-bukti-preview-img').src = compressed.dataUrl;
+                document.getElementById('setoran-bukti-info').textContent = compressed.name;
+                document.getElementById('setoran-bukti-preview-box').classList.remove('hidden');
+                document.getElementById('setoran-bukti-placeholder').classList.add('hidden');
+                showToast('Foto bukti setoran berhasil dilampirkan', 'success');
+            } catch (err) {
+                showToast(err.message || 'Gagal memuat foto', 'error');
+            }
+            event.target.value = '';
+        }
+
+        function clearSetoranPreview() {
+            currentSetoranBukti = null;
+            document.getElementById('setoran-bukti-preview-box').classList.add('hidden');
+            document.getElementById('setoran-bukti-placeholder').classList.remove('hidden');
+            document.getElementById('setoran-bukti-preview-img').src = '';
+        }
+
+        function resetFormSetoran() {
+            document.getElementById('setoran-nominal').value = '0';
+            document.getElementById('setoran-keterangan').value = '';
+            clearSetoranPreview();
+            calculateSetoranSelisih();
+        }
+
+        function submitSetoranTunai(event) {
+            event.preventDefault();
+            const submitter = event.submitter;
+            const action = submitter ? submitter.dataset.action : 'save';
+
+            const brand = document.getElementById('setoran-brand').value;
+            const outlet = document.getElementById('setoran-outlet').value;
+            const tglOmset = document.getElementById('setoran-tgl-omset').value;
+            const tglSetor = document.getElementById('setoran-tgl-setor').value;
+            const pic = document.getElementById('setoran-pic').value.trim();
+            const nominal = parseRupiah(document.getElementById('setoran-nominal').value);
+            const keterangan = document.getElementById('setoran-keterangan').value.trim();
+
+            if (nominal <= 0) {
+                showToast('Nominal setoran tunai harus lebih dari Rp 0', 'error');
+                return;
+            }
+
+            const newSetoran = {
+                id: 'STR-' + Date.now(),
+                brand,
+                outlet,
+                tglOmset,
+                tglSetor,
+                pic,
+                nominal,
+                keterangan,
+                bukti: currentSetoranBukti,
+                createdAt: new Date().toISOString()
+            };
+
+            saveSetoranItem(newSetoran);
+            showToast(`Setoran Tunai ${outlet} (${formatRupiah(nominal)}) berhasil dicatat!`, 'success');
+
+            if (action === 'wa-image') {
+                shareSetoranToWhatsApp(newSetoran);
+            }
+
+            resetFormSetoran();
+        }
+
+        // WHATSAPP SHARE (TEKS RAPI + GAMBAR)
+        function formatOmsetWaText(r) {
+            let lines = [
+                `*LAPORAN OMSET HARIAN*`,
+                `━━━━━━━━━━━━━━━━━━━━`,
+                `• *Brand:* ${r.brand}`,
+                `• *Outlet:* ${r.outlet}`,
+                `• *Tgl Omset:* ${r.tanggal}`,
+                `• *PIC:* ${r.pic}`,
+                ``,
+                `*RINCIAN PENERIMAAN:*`,
+                `• Cash (Tunai): ${formatRupiah(r.cash)}`
+            ];
+            if (r.edcDetails && r.edcDetails.length > 0) {
+                r.edcDetails.forEach(e => {
+                    lines.push(`• ${e.bank}: ${formatRupiah(e.amount)}`);
+                });
+            } else {
+                lines.push(`• EDC Bank: Rp 0`);
+            }
+            lines.push(
+                `━━━━━━━━━━━━━━━━━━━━`,
+                `*TOTAL OMSET: ${formatRupiah(r.totalOmset)}*`
+            );
+            if (r.keterangan) {
+                lines.push(`• *Catatan:* ${r.keterangan}`);
+            }
+            return lines.join('\n');
+        }
+
+        function formatSetoranWaText(s) {
+            let lines = [
+                `*LAPORAN SETORAN TUNAI*`,
+                `━━━━━━━━━━━━━━━━━━━━`,
+                `• *Brand:* ${s.brand}`,
+                `• *Outlet:* ${s.outlet}`,
+                `• *Tgl Omset:* ${s.tglOmset}`,
+                `• *Tgl Setor:* ${s.tglSetor}`,
+                `• *Penyetor:* ${s.pic}`,
+                `━━━━━━━━━━━━━━━━━━━━`,
+                `*NOMINAL SETOR: ${formatRupiah(s.nominal)}*`
+            ];
+            if (s.keterangan) {
+                lines.push(`• *Keterangan:* ${s.keterangan}`);
+            }
+            return lines.join('\n');
+        }
+
+        async function shareTextAndOptionalImageToWa(text, buktiObj) {
+            const waNumber = (appConfig.waNumber || '').replace(/[^0-9]/g, '');
+
+            if (buktiObj && buktiObj.dataUrl && navigator.canShare) {
+                try {
+                    const res = await fetch(buktiObj.dataUrl);
+                    const blob = await res.blob();
+                    const file = new File([blob], buktiObj.name || 'bukti_laporan.jpg', { type: 'image/jpeg' });
+                    if (navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                            files: [file],
+                            title: 'Laporan OMSETPRO',
+                            text: text
+                        });
+                        return;
+                    }
+                } catch (err) {
+                    console.log('Web Share API fallback ke desktop WA:', err);
+                }
+            }
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const encodedText = encodeURIComponent(text);
+            const waUrl = waNumber
+                ? `https://wa.me/${waNumber}?text=${encodedText}`
+                : `https://wa.me/?text=${encodedText}`;
+            window.open(waUrl, '_blank');
+
+            if (buktiObj && buktiObj.dataUrl) {
+                currentWaGuideImage = buktiObj.dataUrl;
+                document.getElementById('wa-guide-img').src = buktiObj.dataUrl;
+                document.getElementById('modal-wa-guide').classList.remove('hidden');
+            }
+        }
+
+        function shareOmsetToWhatsApp(reportObj) {
+            const text = formatOmsetWaText(reportObj);
+            shareTextAndOptionalImageToWa(text, reportObj.bukti);
+        }
+
+        function shareSetoranToWhatsApp(setoranObj) {
+            const text = formatSetoranWaText(setoranObj);
+            shareTextAndOptionalImageToWa(text, setoranObj.bukti);
+        }
+
+        function closeWaGuideModal() {
+            document.getElementById('modal-wa-guide').classList.add('hidden');
+        }
+
+        async function copyImageToClipboardFromGuide() {
+            if (!currentWaGuideImage) return;
+            try {
+                const img = new Image();
+                img.src = currentWaGuideImage;
+                await new Promise(r => img.onload = r);
+                const canvas = document.createElement('canvas');
+                canvas.width = img.width;
+                canvas.height = img.height;
+                canvas.getContext('2d').drawImage(img, 0, 0);
+                canvas.toBlob(async (blob) => {
+                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                    showToast('Gambar disalin! Tekan Ctrl+V di chat WhatsApp Anda.', 'success');
+                }, 'image/png');
+            } catch (err) {
+                showToast('Klik kanan pada gambar lalu pilih Salin Gambar.', 'info');
+            }
+        }
+
+        // TAB 3: PORTAL SUPERVISOR (TERKUNCI PER OUTLET)
+        function loginSupervisor(event) {
+            event.preventDefault();
+            const codeInput = document.getElementById('spv-access-code').value.trim().toUpperCase();
+            const found = (appConfig.supervisors || []).find(s => s.code.toUpperCase() === codeInput);
+
+            if (!found) {
+                showToast('Kode akses Supervisor tidak ditemukan!', 'error');
+                return;
+            }
+
+            currentSpvSession = found;
+            document.getElementById('spv-login-card').classList.add('hidden');
+            document.getElementById('spv-dashboard').classList.remove('hidden');
+            document.getElementById('spv-access-code').value = '';
+            renderSupervisorDashboard();
+            showToast(`Selamat datang, ${found.name}`, 'success');
+        }
+
+        function logoutSupervisor() {
+            currentSpvSession = null;
+            document.getElementById('spv-dashboard').classList.add('hidden');
+            document.getElementById('spv-login-card').classList.remove('hidden');
+        }
+
+        function switchSpvSubTab(sub) {
+            if (sub === 'omset') {
+                document.getElementById('spv-subview-omset').classList.remove('hidden');
+                document.getElementById('spv-subview-setoran').classList.add('hidden');
+                document.getElementById('spv-subbtn-omset').className = 'pb-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600';
+                document.getElementById('spv-subbtn-setoran').className = 'pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+            } else {
+                document.getElementById('spv-subview-omset').classList.add('hidden');
+                document.getElementById('spv-subview-setoran').classList.remove('hidden');
+                document.getElementById('spv-subbtn-setoran').className = 'pb-3 text-sm font-bold border-b-2 border-indigo-600 text-indigo-600';
+                document.getElementById('spv-subbtn-omset').className = 'pb-3 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800';
+            }
+        }
+
+        function renderSupervisorDashboard() {
+            if (!currentSpvSession) return;
+            const { brand, outlet, name } = currentSpvSession;
+
+            document.getElementById('spv-badge-brand').textContent = brand;
+            document.getElementById('spv-badge-name').textContent = name;
+            document.getElementById('spv-badge-outlet').textContent = outlet;
+
+            const myOmset = reportsData.filter(r => r.brand === brand && r.outlet === outlet);
+            const mySetoran = setoranData.filter(s => s.brand === brand && s.outlet === outlet);
+
+            const sumOmset = myOmset.reduce((a, b) => a + (b.totalOmset || 0), 0);
+            const sumCash = myOmset.reduce((a, b) => a + (b.cash || 0), 0);
+            const sumEdc = myOmset.reduce((a, b) => a + (b.totalEdc || 0), 0);
+            const sumSetoran = mySetoran.reduce((a, b) => a + (b.nominal || 0), 0);
+
+            document.getElementById('spv-stat-omset').textContent = formatRupiah(sumOmset);
+            document.getElementById('spv-stat-cash').textContent = formatRupiah(sumCash);
+            document.getElementById('spv-stat-edc').textContent = formatRupiah(sumEdc);
+            document.getElementById('spv-stat-setoran').textContent = formatRupiah(sumSetoran);
+
+            const tbodyOmset = document.getElementById('spv-table-omset');
+            if (myOmset.length === 0) {
+                tbodyOmset.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Belum ada laporan omset untuk outlet ini.</td></tr>`;
+            } else {
+                tbodyOmset.innerHTML = myOmset.map(r => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(r.tanggal)}</td>
+                        <td class="py-3 px-4 text-slate-600">${escapeHtml(r.pic)}</td>
+                        <td class="py-3 px-4 text-right font-medium text-emerald-700">${formatRupiah(r.cash)}</td>
+                        <td class="py-3 px-4 text-right font-medium text-indigo-700">${formatRupiah(r.totalEdc)}</td>
+                        <td class="py-3 px-4 text-right font-extrabold text-slate-900">${formatRupiah(r.totalOmset)}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="openDetailOmsetModal('${r.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                                <i class="fa-solid fa-eye mr-1"></i> Detail ${r.bukti ? '<i class="fa-solid fa-image text-emerald-600 ml-1"></i>' : ''}
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            const tbodySetoran = document.getElementById('spv-table-setoran');
+            if (mySetoran.length === 0) {
+                tbodySetoran.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400 text-xs">Belum ada setoran tunai untuk outlet ini.</td></tr>`;
+            } else {
+                tbodySetoran.innerHTML = mySetoran.map(s => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 font-medium text-slate-700">${escapeHtml(s.tglOmset)}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(s.tglSetor)}</td>
+                        <td class="py-3 px-4 text-slate-600">${escapeHtml(s.pic)}</td>
+                        <td class="py-3 px-4 text-right font-extrabold text-teal-700">${formatRupiah(s.nominal)}</td>
+                        <td class="py-3 px-4 text-xs text-slate-500 max-w-xs truncate">${escapeHtml(s.keterangan || '-')}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="openDetailSetoranModal('${s.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                                <i class="fa-solid fa-eye mr-1"></i> Bukti ${s.bukti ? '<i class="fa-solid fa-image text-teal-600 ml-1"></i>' : ''}
+                            </button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        // TAB 4: ADMIN PANEL & EDIT DATA
+        function verifyAdminPin(event) {
+            event.preventDefault();
+            const pin = document.getElementById('admin-pin-input').value.trim();
+            if (pin === String(appConfig.pin)) {
+                isAdminUnlocked = true;
+                document.getElementById('admin-pin-input').value = '';
+                document.getElementById('admin-login-card').classList.add('hidden');
+                document.getElementById('admin-dashboard').classList.remove('hidden');
+
+                document.getElementById('admin-wa-number').value = appConfig.waNumber || '';
+                const savedCloud = localStorage.getItem(STORAGE_KEYS.CLOUD_CONFIG);
+                document.getElementById('admin-custom-cloud-json').value = savedCloud || JSON.stringify(BUILTIN_FIREBASE_CONFIG, null, 2);
+
+                renderAdminDashboard();
+                renderAdminSpvList();
+                renderAdminMasterLists();
+                showToast('Admin Panel terbuka', 'success');
+            } else {
+                showToast('PIN Admin salah!', 'error');
+            }
+        }
+
+        function lockAdmin() {
+            isAdminUnlocked = false;
+            document.getElementById('admin-dashboard').classList.add('hidden');
+            document.getElementById('admin-login-card').classList.remove('hidden');
+        }
+
+        function switchAdminSubTab(sub) {
+            ['laporan', 'supervisor', 'master', 'security'].forEach(name => {
+                document.getElementById(`admin-subview-${name}`).classList.add('hidden');
+                const btn = document.getElementById(`admin-subbtn-${name}`);
+                btn.className = 'admin-subbtn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+            });
+            document.getElementById(`admin-subview-${sub}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`admin-subbtn-${sub}`);
+            activeBtn.className = 'admin-subbtn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white transition';
+        }
+
+        function getFilteredAdminData() {
+            const brand = document.getElementById('admin-filter-brand').value;
+            const outlet = document.getElementById('admin-filter-outlet').value;
+            const start = document.getElementById('admin-filter-start').value;
+            const end = document.getElementById('admin-filter-end').value;
+
+            const filteredOmset = reportsData.filter(r => {
+                if (brand !== 'ALL' && r.brand !== brand) return false;
+                if (outlet !== 'ALL' && r.outlet !== outlet) return false;
+                if (start && r.tanggal < start) return false;
+                if (end && r.tanggal > end) return false;
+                return true;
+            });
+
+            const filteredSetoran = setoranData.filter(s => {
+                if (brand !== 'ALL' && s.brand !== brand) return false;
+                if (outlet !== 'ALL' && s.outlet !== outlet) return false;
+                if (start && s.tglOmset < start) return false;
+                if (end && s.tglOmset > end) return false;
+                return true;
+            });
+
+            return { filteredOmset, filteredSetoran, brand, outlet, start, end };
+        }
+
+        function renderAdminDashboard() {
+            if (!isAdminUnlocked) return;
+            const { filteredOmset, filteredSetoran, brand, outlet, start, end } = getFilteredAdminData();
+
+            document.getElementById('print-filter-subtitle').textContent =
+                `Brand: ${brand === 'ALL' ? 'Semua Brand' : brand} | Outlet: ${outlet === 'ALL' ? 'Semua Outlet' : outlet} | Periode: ${start || 'Awal'} s/d ${end || 'Sekarang'}`;
+
+            const sumOmset = filteredOmset.reduce((a, b) => a + (b.totalOmset || 0), 0);
+            const sumCash = filteredOmset.reduce((a, b) => a + (b.cash || 0), 0);
+            const sumEdc = filteredOmset.reduce((a, b) => a + (b.totalEdc || 0), 0);
+            const sumSetoran = filteredSetoran.reduce((a, b) => a + (b.nominal || 0), 0);
+
+            document.getElementById('admin-stat-omset').textContent = formatRupiah(sumOmset);
+            document.getElementById('admin-stat-cash').textContent = formatRupiah(sumCash);
+            document.getElementById('admin-stat-edc').textContent = formatRupiah(sumEdc);
+            document.getElementById('admin-stat-setoran').textContent = formatRupiah(sumSetoran);
+
+            document.getElementById('admin-count-omset').textContent = `${filteredOmset.length} Laporan`;
+            document.getElementById('admin-count-setoran').textContent = `${filteredSetoran.length} Setoran`;
+
+            const tbodyOmset = document.getElementById('admin-table-omset');
+            if (filteredOmset.length === 0) {
+                tbodyOmset.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">Tidak ada data omset sesuai filter.</td></tr>`;
+            } else {
+                tbodyOmset.innerHTML = filteredOmset.map(r => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(r.tanggal)}</td>
+                        <td class="py-3 px-4">
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(r.brand)}</span>
+                            <div class="font-bold text-slate-900 text-xs mt-0.5">${escapeHtml(r.outlet)}</div>
+                        </td>
+                        <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(r.pic)}</td>
+                        <td class="py-3 px-4 text-right font-medium text-emerald-700">${formatRupiah(r.cash)}</td>
+                        <td class="py-3 px-4 text-right font-medium text-indigo-700">${formatRupiah(r.totalEdc)}</td>
+                        <td class="py-3 px-4 text-right font-extrabold text-slate-900">${formatRupiah(r.totalOmset)}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap no-print">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="openDetailOmsetModal('${r.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs" title="Lihat Detail & Bukti">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                                <button onclick="openEditOmsetModal('${r.id}')" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs" title="Edit Laporan">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button onclick="confirmDeleteOmset('${r.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs" title="Hapus">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            const tbodySetoran = document.getElementById('admin-table-setoran');
+            if (filteredSetoran.length === 0) {
+                tbodySetoran.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 text-xs">Tidak ada data setoran tunai sesuai filter.</td></tr>`;
+            } else {
+                tbodySetoran.innerHTML = filteredSetoran.map(s => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 text-xs font-medium text-slate-600 whitespace-nowrap">${escapeHtml(s.tglOmset)}</td>
+                        <td class="py-3 px-4 text-xs font-bold text-slate-900 whitespace-nowrap">${escapeHtml(s.tglSetor)}</td>
+                        <td class="py-3 px-4">
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(s.brand)}</span>
+                            <div class="font-bold text-slate-900 text-xs mt-0.5">${escapeHtml(s.outlet)}</div>
+                        </td>
+                        <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(s.pic)}</td>
+                        <td class="py-3 px-4 text-right font-extrabold text-teal-700">${formatRupiah(s.nominal)}</td>
+                        <td class="py-3 px-4 text-xs text-slate-500 max-w-[180px] truncate">${escapeHtml(s.keterangan || '-')}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap no-print">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="openDetailSetoranModal('${s.id}')" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs" title="Lihat Bukti Setor">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                                <button onclick="openEditSetoranModal('${s.id}')" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs" title="Edit Setoran">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button onclick="confirmDeleteSetoran('${s.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs" title="Hapus">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        // MODAL DETAIL & PRATINJAU BUKTI
+        function openDetailOmsetModal(id) {
+            const r = reportsData.find(item => item.id === id);
+            if (!r) return;
+            document.getElementById('modal-detail-title').textContent = `Detail Omset — ${r.outlet}`;
+            const edcHtml = (r.edcDetails && r.edcDetails.length > 0)
+                ? r.edcDetails.map(e => `<div class="flex justify-between text-xs py-1 border-b border-slate-100"><span>${escapeHtml(e.bank)}</span><span class="font-bold">${formatRupiah(e.amount)}</span></div>`).join('')
+                : `<p class="text-xs text-slate-400">Tidak ada transaksi EDC</p>`;
+
+            const imgHtml = r.bukti && r.bukti.dataUrl
+                ? `<div class="space-y-2 pt-2">
+                    <p class="text-xs font-bold text-slate-700">Foto Bukti Closing:</p>
+                    <img src="${r.bukti.dataUrl}" class="w-full max-h-64 object-contain rounded-xl border border-slate-200 bg-slate-50">
+                   </div>`
+                : `<p class="text-xs text-slate-400 italic pt-2">Tidak ada lampiran foto.</p>`;
+
+            document.getElementById('modal-detail-body').innerHTML = `
+                <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl text-xs">
+                    <div><span class="text-slate-500">Brand:</span> <strong class="block">${escapeHtml(r.brand)}</strong></div>
+                    <div><span class="text-slate-500">Outlet:</span> <strong class="block">${escapeHtml(r.outlet)}</strong></div>
+                    <div><span class="text-slate-500">Tanggal Omset:</span> <strong class="block">${escapeHtml(r.tanggal)}</strong></div>
+                    <div><span class="text-slate-500">PIC / Kasir:</span> <strong class="block">${escapeHtml(r.pic)}</strong></div>
+                </div>
+                <div class="space-y-1">
+                    <div class="flex justify-between text-xs py-1 border-b border-slate-100"><span>Cash (Tunai)</span><span class="font-bold text-emerald-700">${formatRupiah(r.cash)}</span></div>
+                    ${edcHtml}
+                    <div class="flex justify-between text-sm pt-2 font-extrabold text-slate-900"><span>TOTAL OMSET</span><span class="text-emerald-600">${formatRupiah(r.totalOmset)}</span></div>
+                </div>
+                ${r.keterangan ? `<div class="bg-amber-50 p-2.5 rounded-xl text-xs text-amber-900"><strong>Catatan:</strong> ${escapeHtml(r.keterangan)}</div>` : ''}
+                ${imgHtml}
+                <div class="pt-3 flex justify-end">
+                    <button onclick="shareOmsetToWhatsApp(reportsData.find(x => x.id === '${r.id}'))" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-brands fa-whatsapp"></i> Kirim Ulang ke WA
+                    </button>
+                </div>
+            `;
+            document.getElementById('modal-detail').classList.remove('hidden');
+        }
+
+        function openDetailSetoranModal(id) {
+            const s = setoranData.find(item => item.id === id);
+            if (!s) return;
+            document.getElementById('modal-detail-title').textContent = `Detail Setoran Tunai — ${s.outlet}`;
+            const imgHtml = s.bukti && s.bukti.dataUrl
+                ? `<div class="space-y-2 pt-2">
+                    <p class="text-xs font-bold text-slate-700">Foto Bukti Setoran:</p>
+                    <img src="${s.bukti.dataUrl}" class="w-full max-h-64 object-contain rounded-xl border border-slate-200 bg-slate-50">
+                   </div>`
+                : `<p class="text-xs text-slate-400 italic pt-2">Tidak ada lampiran foto bukti setor.</p>`;
+
+            document.getElementById('modal-detail-body').innerHTML = `
+                <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl text-xs">
+                    <div><span class="text-slate-500">Brand / Outlet:</span> <strong class="block">${escapeHtml(s.brand)} — ${escapeHtml(s.outlet)}</strong></div>
+                    <div><span class="text-slate-500">Penyetor:</span> <strong class="block">${escapeHtml(s.pic)}</strong></div>
+                    <div><span class="text-slate-500">Tanggal Omset:</span> <strong class="block">${escapeHtml(s.tglOmset)}</strong></div>
+                    <div><span class="text-slate-500">Tanggal Setor:</span> <strong class="block">${escapeHtml(s.tglSetor)}</strong></div>
+                </div>
+                <div class="bg-teal-50 border border-teal-200 p-3 rounded-xl flex justify-between items-center">
+                    <span class="text-xs font-bold text-teal-900">Nominal Setoran Tunai</span>
+                    <span class="text-lg font-extrabold text-teal-700">${formatRupiah(s.nominal)}</span>
+                </div>
+                ${s.keterangan ? `<div class="bg-amber-50 p-2.5 rounded-xl text-xs text-amber-900"><strong>Keterangan:</strong> ${escapeHtml(s.keterangan)}</div>` : ''}
+                ${imgHtml}
+                <div class="pt-3 flex justify-end">
+                    <button onclick="shareSetoranToWhatsApp(setoranData.find(x => x.id === '${s.id}'))" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5">
+                        <i class="fa-brands fa-whatsapp"></i> Kirim Ulang ke WA
+                    </button>
+                </div>
+            `;
+            document.getElementById('modal-detail').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('modal-detail').classList.add('hidden');
+        }
+
+        // MODAL EDIT LAPORAN OMSET (ADMIN)
+        function openEditOmsetModal(id) {
+            const r = reportsData.find(item => item.id === id);
+            if (!r) return;
+
+            document.getElementById('edit-omset-id').value = r.id;
+            const brandSel = document.getElementById('edit-omset-brand');
+            brandSel.innerHTML = Object.keys(appConfig.brands).map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+            brandSel.value = r.brand;
+            onEditOmsetBrandChange();
+            document.getElementById('edit-omset-outlet').value = r.outlet;
+
+            document.getElementById('edit-omset-tanggal').value = r.tanggal;
+            document.getElementById('edit-omset-pic').value = r.pic;
+            document.getElementById('edit-omset-cash').value = Number(r.cash || 0).toLocaleString('id-ID');
+            document.getElementById('edit-omset-keterangan').value = r.keterangan || '';
+
+            const container = document.getElementById('edit-edc-container');
+            container.innerHTML = '';
+            (r.edcDetails || []).forEach(e => addEditEdcRow(e.bank, e.amount));
+            recalculateEditTotals();
+
+            document.getElementById('modal-edit-omset').classList.remove('hidden');
+        }
+
+        function onEditOmsetBrandChange() {
+            const brand = document.getElementById('edit-omset-brand').value;
+            const outlets = appConfig.brands[brand] || [];
+            document.getElementById('edit-omset-outlet').innerHTML = outlets.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+        }
+
+        function addEditEdcRow(bank = '', amount = 0) {
+            const container = document.getElementById('edit-edc-container');
+            const div = document.createElement('div');
+            div.className = 'edit-edc-row flex items-center gap-2';
+            div.innerHTML = `
+                <input type="text" value="${escapeHtml(bank)}" placeholder="Nama Bank" class="edit-edc-name flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold">
+                <input type="text" inputmode="numeric" value="${Number(amount).toLocaleString('id-ID')}" oninput="formatRupiahInput(this); recalculateEditTotals();" class="edit-edc-amount w-36 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-bold text-right">
+                <button type="button" onclick="this.closest('.edit-edc-row').remove(); recalculateEditTotals();" class="text-rose-500 hover:text-rose-700 px-2"><i class="fa-solid fa-xmark"></i></button>
+            `;
+            container.appendChild(div);
+        }
+
+        function recalculateEditTotals() {
+            const cash = parseRupiah(document.getElementById('edit-omset-cash').value);
+            let edc = 0;
+            document.querySelectorAll('#edit-edc-container .edit-edc-row').forEach(row => {
+                edc += parseRupiah(row.querySelector('.edit-edc-amount').value);
+            });
+            document.getElementById('edit-omset-total-preview').textContent = formatRupiah(cash + edc);
+        }
+
+        function saveEditedOmset(event) {
+            event.preventDefault();
+            const id = document.getElementById('edit-omset-id').value;
+            const existing = reportsData.find(item => item.id === id);
+            if (!existing) return;
+
+            const cash = parseRupiah(document.getElementById('edit-omset-cash').value);
+            const edcDetails = [];
+            let totalEdc = 0;
+            document.querySelectorAll('#edit-edc-container .edit-edc-row').forEach(row => {
+                const bank = row.querySelector('.edit-edc-name').value.trim() || 'EDC';
+                const amount = parseRupiah(row.querySelector('.edit-edc-amount').value);
+                if (amount > 0) {
+                    edcDetails.push({ bank, amount });
+                    totalEdc += amount;
+                }
+            });
+
+            const updated = {
+                ...existing,
+                brand: document.getElementById('edit-omset-brand').value,
+                outlet: document.getElementById('edit-omset-outlet').value,
+                tanggal: document.getElementById('edit-omset-tanggal').value,
+                pic: document.getElementById('edit-omset-pic').value.trim(),
+                cash,
+                edcDetails,
+                totalEdc,
+                totalOmset: cash + totalEdc,
+                keterangan: document.getElementById('edit-omset-keterangan').value.trim()
+            };
+
+            saveOmsetItem(updated);
+            closeEditOmsetModal();
+            renderAdminDashboard();
+            showToast('Perubahan laporan omset disimpan', 'success');
+        }
+
+        function closeEditOmsetModal() {
+            document.getElementById('modal-edit-omset').classList.add('hidden');
+        }
+
+        function confirmDeleteOmset(id) {
+            deleteOmsetItem(id);
+            renderAdminDashboard();
+            showToast('Laporan omset dihapus', 'info');
+        }
+
+        // MODAL EDIT SETORAN TUNAI (ADMIN)
+        function openEditSetoranModal(id) {
+            const s = setoranData.find(item => item.id === id);
+            if (!s) return;
+
+            document.getElementById('edit-setoran-id').value = s.id;
+            const brandSel = document.getElementById('edit-setoran-brand');
+            brandSel.innerHTML = Object.keys(appConfig.brands).map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+            brandSel.value = s.brand;
+            onEditSetoranBrandChange();
+            document.getElementById('edit-setoran-outlet').value = s.outlet;
+
+            document.getElementById('edit-setoran-tgl-omset').value = s.tglOmset;
+            document.getElementById('edit-setoran-tgl-setor').value = s.tglSetor;
+            document.getElementById('edit-setoran-pic').value = s.pic;
+            document.getElementById('edit-setoran-nominal').value = Number(s.nominal || 0).toLocaleString('id-ID');
+            document.getElementById('edit-setoran-keterangan').value = s.keterangan || '';
+
+            document.getElementById('modal-edit-setoran').classList.remove('hidden');
+        }
+
+        function onEditSetoranBrandChange() {
+            const brand = document.getElementById('edit-setoran-brand').value;
+            const outlets = appConfig.brands[brand] || [];
+            document.getElementById('edit-setoran-outlet').innerHTML = outlets.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+        }
+
+        function saveEditedSetoran(event) {
+            event.preventDefault();
+            const id = document.getElementById('edit-setoran-id').value;
+            const existing = setoranData.find(item => item.id === id);
+            if (!existing) return;
+
+            const updated = {
+                ...existing,
+                brand: document.getElementById('edit-setoran-brand').value,
+                outlet: document.getElementById('edit-setoran-outlet').value,
+                tglOmset: document.getElementById('edit-setoran-tgl-omset').value,
+                tglSetor: document.getElementById('edit-setoran-tgl-setor').value,
+                pic: document.getElementById('edit-setoran-pic').value.trim(),
+                nominal: parseRupiah(document.getElementById('edit-setoran-nominal').value),
+                keterangan: document.getElementById('edit-setoran-keterangan').value.trim()
+            };
+
+            saveSetoranItem(updated);
+            closeEditSetoranModal();
+            renderAdminDashboard();
+            showToast('Perubahan setoran tunai disimpan', 'success');
+        }
+
+        function closeEditSetoranModal() {
+            document.getElementById('modal-edit-setoran').classList.add('hidden');
+        }
+
+        function confirmDeleteSetoran(id) {
+            deleteSetoranItem(id);
+            renderAdminDashboard();
+            showToast('Data setoran tunai dihapus', 'info');
+        }
+
+        // KELOLA PENUGASAN SUPERVISOR (ADMIN)
+        function renderAdminSpvList() {
+            const tbody = document.getElementById('admin-spv-list');
+            const list = appConfig.supervisors || [];
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 text-xs">Belum ada supervisor terdaftar.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = list.map(spv => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(spv.name)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(spv.brand)}</td>
+                    <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">${escapeHtml(spv.outlet)}</span></td>
+                    <td class="py-3 px-4"><code class="px-2 py-1 rounded bg-slate-100 border border-slate-200 font-extrabold text-xs">${escapeHtml(spv.code)}</code></td>
+                    <td class="py-3 px-4 text-center">
+                        <button onclick="openSpvModal('${spv.id}')" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs mr-1" title="Edit Penugasan">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button onclick="deleteSpvAssignment('${spv.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs" title="Hapus">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openSpvModal(spvId = '') {
+            const brandSel = document.getElementById('spv-form-brand');
+            brandSel.innerHTML = Object.keys(appConfig.brands).map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+
+            if (spvId) {
+                const spv = (appConfig.supervisors || []).find(s => s.id === spvId);
+                if (!spv) return;
+                document.getElementById('modal-spv-title').textContent = 'Edit Penugasan Supervisor';
+                document.getElementById('spv-form-id').value = spv.id;
+                document.getElementById('spv-form-name').value = spv.name;
+                brandSel.value = spv.brand;
+                onSpvFormBrandChange();
+                document.getElementById('spv-form-outlet').value = spv.outlet;
+                document.getElementById('spv-form-code').value = spv.code;
+            } else {
+                document.getElementById('modal-spv-title').textContent = 'Tambah Supervisor Baru';
+                document.getElementById('spv-form-id').value = '';
+                document.getElementById('spv-form-name').value = '';
+                onSpvFormBrandChange();
+                generateRandomSpvCode();
+            }
+            document.getElementById('modal-spv').classList.remove('hidden');
+        }
+
+        function onSpvFormBrandChange() {
+            const brand = document.getElementById('spv-form-brand').value;
+            const outlets = appConfig.brands[brand] || [];
+            document.getElementById('spv-form-outlet').innerHTML = outlets.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+        }
+
+        function generateRandomSpvCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let rnd = 'SPV-';
+            for (let i = 0; i < 4; i++) rnd += chars.charAt(Math.floor(Math.random() * chars.length));
+            document.getElementById('spv-form-code').value = rnd;
+        }
+
+        function saveSpvAssignment(event) {
+            event.preventDefault();
+            const id = document.getElementById('spv-form-id').value;
+            const name = document.getElementById('spv-form-name').value.trim();
+            const brand = document.getElementById('spv-form-brand').value;
+            const outlet = document.getElementById('spv-form-outlet').value;
+            const code = document.getElementById('spv-form-code').value.trim().toUpperCase();
+
+            if (!appConfig.supervisors) appConfig.supervisors = [];
+
+            if (id) {
+                const idx = appConfig.supervisors.findIndex(s => s.id === id);
+                if (idx >= 0) appConfig.supervisors[idx] = { id, name, brand, outlet, code };
+            } else {
+                appConfig.supervisors.push({ id: 'spv-' + Date.now(), name, brand, outlet, code });
+            }
+
+            saveConfig();
+            closeSpvModal();
+            renderAdminSpvList();
+            showToast('Akses Supervisor berhasil disimpan', 'success');
+        }
+
+        function deleteSpvAssignment(id) {
+            appConfig.supervisors = (appConfig.supervisors || []).filter(s => s.id !== id);
+            saveConfig();
+            renderAdminSpvList();
+            showToast('Akses Supervisor dicabut', 'info');
+        }
+
+        function closeSpvModal() {
+            document.getElementById('modal-spv').classList.add('hidden');
+        }
+
+        // KELOLA MASTER BRAND, OUTLET & DEFAULT EDC
+        function renderAdminMasterLists() {
+            const brands = Object.keys(appConfig.brands);
+            document.getElementById('admin-brand-list').innerHTML = brands.map(b => `
+                <li class="py-2 flex items-center justify-between">
+                    <span class="font-semibold text-slate-800 text-xs">${escapeHtml(b)}</span>
+                    <button onclick="deleteBrand('${escapeHtml(b)}')" class="text-rose-500 hover:text-rose-700 text-xs px-2"><i class="fa-solid fa-trash"></i></button>
+                </li>
+            `).join('');
+
+            const outletItems = [];
+            brands.forEach(b => {
+                (appConfig.brands[b] || []).forEach(o => {
+                    outletItems.push(`
+                        <li class="py-2 flex items-center justify-between">
+                            <div>
+                                <span class="text-[10px] font-bold text-indigo-600 uppercase block">${escapeHtml(b)}</span>
+                                <span class="font-semibold text-slate-800 text-xs">${escapeHtml(o)}</span>
+                            </div>
+                            <button onclick="deleteOutlet('${escapeHtml(b)}', '${escapeHtml(o)}')" class="text-rose-500 hover:text-rose-700 text-xs px-2"><i class="fa-solid fa-trash"></i></button>
+                        </li>
+                    `);
+                });
+            });
+            document.getElementById('admin-outlet-list').innerHTML = outletItems.join('');
+
+            document.getElementById('admin-edc-list').innerHTML = (appConfig.defaultEdcs || []).map((edc, idx) => `
+                <li class="py-2 flex items-center justify-between">
+                    <span class="font-semibold text-slate-800 text-xs">${escapeHtml(edc)}</span>
+                    <button onclick="deleteDefaultEdc(${idx})" class="text-rose-500 hover:text-rose-700 text-xs px-2"><i class="fa-solid fa-trash"></i></button>
+                </li>
+            `).join('');
+        }
+
+        function addBrand() {
+            const name = document.getElementById('new-brand-name').value.trim();
+            if (!name) return;
+            if (!appConfig.brands[name]) {
+                appConfig.brands[name] = ['Outlet Utama'];
+                saveConfig();
+                refreshAllDropdowns();
+                renderAdminMasterLists();
+                document.getElementById('new-brand-name').value = '';
+                showToast(`Brand "${name}" ditambahkan`, 'success');
+            }
+        }
+
+        function deleteBrand(name) {
+            if (Object.keys(appConfig.brands).length <= 1) {
+                showToast('Minimal harus ada 1 Brand tersisa', 'error');
+                return;
+            }
+            delete appConfig.brands[name];
+            saveConfig();
+            refreshAllDropdowns();
+            renderAdminMasterLists();
+        }
+
+        function addOutlet() {
+            const brand = document.getElementById('new-outlet-brand').value;
+            const outlet = document.getElementById('new-outlet-name').value.trim();
+            if (!brand || !outlet) return;
+            if (!appConfig.brands[brand].includes(outlet)) {
+                appConfig.brands[brand].push(outlet);
+                saveConfig();
+                refreshAllDropdowns();
+                renderAdminMasterLists();
+                document.getElementById('new-outlet-name').value = '';
+                showToast(`Outlet "${outlet}" ditambahkan ke ${brand}`, 'success');
+            }
+        }
+
+        function deleteOutlet(brand, outlet) {
+            if ((appConfig.brands[brand] || []).length <= 1) {
+                showToast('Minimal harus ada 1 Outlet pada brand ini', 'error');
+                return;
+            }
+            appConfig.brands[brand] = appConfig.brands[brand].filter(o => o !== outlet);
+            saveConfig();
+            refreshAllDropdowns();
+            renderAdminMasterLists();
+        }
+
+        function addDefaultEdc() {
+            const name = document.getElementById('new-edc-name').value.trim();
+            if (!name) return;
+            appConfig.defaultEdcs.push(name);
+            saveConfig();
+            renderAdminMasterLists();
+            initDefaultEdcRows();
+            document.getElementById('new-edc-name').value = '';
+            showToast('Template EDC ditambahkan', 'success');
+        }
+
+        function deleteDefaultEdc(idx) {
+            appConfig.defaultEdcs.splice(idx, 1);
+            saveConfig();
+            renderAdminMasterLists();
+            initDefaultEdcRows();
+        }
+
+        // PENGATURAN PIN, WA & CLOUD
+        function saveAdminWaNumber() {
+            appConfig.waNumber = document.getElementById('admin-wa-number').value.trim();
+            saveConfig();
+            showToast('Nomor WhatsApp tujuan disimpan', 'success');
+        }
+
+        function changeAdminPin() {
+            const newPin = document.getElementById('admin-new-pin').value.trim();
+            if (newPin.length < 4) {
+                showToast('PIN minimal 4 digit angka', 'error');
+                return;
+            }
+            appConfig.pin = newPin;
+            saveConfig();
+            document.getElementById('admin-new-pin').value = '';
+            showToast('PIN Admin berhasil diperbarui', 'success');
+        }
+
+        function saveCustomCloudConfig() {
+            const raw = document.getElementById('admin-custom-cloud-json').value.trim();
+            if (!raw) return;
+            try {
+                const parsed = JSON.parse(raw);
+                if (!parsed.apiKey || !parsed.projectId) throw new Error('Format JSON Firebase tidak lengkap');
+                localStorage.setItem(STORAGE_KEYS.CLOUD_CONFIG, JSON.stringify(parsed));
+                showToast('Konfigurasi Cloud disimpan! Memuat ulang...', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } catch (e) {
+                showToast('Format JSON tidak valid: ' + e.message, 'error');
+            }
+        }
+
+        function resetCustomCloudConfig() {
+            localStorage.removeItem(STORAGE_KEYS.CLOUD_CONFIG);
+            document.getElementById('admin-custom-cloud-json').value = JSON.stringify(BUILTIN_FIREBASE_CONFIG, null, 2);
+            showToast('Konfigurasi dikembalikan ke bawaan! Memuat ulang...', 'info');
+            setTimeout(() => location.reload(), 1000);
+        }
+
+        // EXPORT EXCEL MULTI-SHEET (OMSET & SETORAN TUNAI)
+        function exportAdminExcel() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Excel belum siap, coba beberapa detik lagi', 'error');
+                return;
+            }
+
+            const { filteredOmset, filteredSetoran, brand, outlet } = getFilteredAdminData();
+            if (filteredOmset.length === 0 && filteredSetoran.length === 0) {
+                showToast('Tidak ada data untuk diexport', 'error');
+                return;
+            }
+
+            const allBanks = new Set();
+            filteredOmset.forEach(r => (r.edcDetails || []).forEach(e => allBanks.add(e.bank)));
+            const bankCols = Array.from(allBanks);
+
+            const omsetRows = filteredOmset.map((r, idx) => {
+                const row = {
+                    'No': idx + 1,
+                    'Tanggal Omset': r.tanggal,
+                    'Brand': r.brand,
+                    'Outlet': r.outlet,
+                    'PIC / Kasir': r.pic,
+                    'Cash (Tunai)': r.cash || 0
+                };
+                bankCols.forEach(bName => {
+                    const found = (r.edcDetails || []).find(e => e.bank === bName);
+                    row[bName] = found ? found.amount : 0;
+                });
+                row['Total EDC'] = r.totalEdc || 0;
+                row['Grand Total Omset'] = r.totalOmset || 0;
+                row['Keterangan'] = r.keterangan || '';
+                return row;
+            });
+
+            const setoranRows = filteredSetoran.map((s, idx) => ({
+                'No': idx + 1,
+                'Tanggal Omset': s.tglOmset,
+                'Tanggal Setor': s.tglSetor,
+                'Brand': s.brand,
+                'Outlet': s.outlet,
+                'Penyetor': s.pic,
+                'Nominal Setoran Tunai': s.nominal || 0,
+                'Keterangan': s.keterangan || ''
+            }));
+
+            const wb = XLSX.utils.book_new();
+            const wsOmset = XLSX.utils.json_to_sheet(omsetRows.length ? omsetRows : [{ Info: 'Tidak ada data omset' }]);
+            const wsSetoran = XLSX.utils.json_to_sheet(setoranRows.length ? setoranRows : [{ Info: 'Tidak ada data setoran' }]);
+
+            XLSX.utils.book_append_sheet(wb, wsOmset, 'Laporan Omset');
+            XLSX.utils.book_append_sheet(wb, wsSetoran, 'Setoran Tunai');
+
+            const label = outlet !== 'ALL' ? outlet : (brand !== 'ALL' ? brand : 'Semua_Brand');
+            const fileName = `Laporan_Omset_${label.replace(/\s+/g, '_')}_${getTodayISO()}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            showToast('File Excel berhasil diunduh!', 'success');
+        }
+
+        // PENDAFTARAN FUNGSI KE WINDOW & INISIALISASI AWAL
+        Object.assign(window, {
+            switchTab,
+            onBrandChange,
+            onSetoranBrandChange,
+            onAdminBrandFilterChange,
+            formatRupiahInput,
+            addEdcRow,
+            recalculateTotals,
+            handleBuktiFileChange,
+            clearBuktiPreview,
+            resetFormKasir,
+            submitOmset,
+            updateSetoranCashReference,
+            useRecordedCashForSetoran,
+            calculateSetoranSelisih,
+            handleSetoranFileChange,
+            clearSetoranPreview,
+            resetFormSetoran,
+            submitSetoranTunai,
+            loginSupervisor,
+            logoutSupervisor,
+            switchSpvSubTab,
+            verifyAdminPin,
+            lockAdmin,
+            switchAdminSubTab,
+            renderAdminDashboard,
+            openDetailOmsetModal,
+            openDetailSetoranModal,
+            closeDetailModal,
+            openEditOmsetModal,
+            onEditOmsetBrandChange,
+            addEditEdcRow,
+            recalculateEditTotals,
+            saveEditedOmset,
+            closeEditOmsetModal,
+            confirmDeleteOmset,
+            openEditSetoranModal,
+            onEditSetoranBrandChange,
+            saveEditedSetoran,
+            closeEditSetoranModal,
+            confirmDeleteSetoran,
+            openSpvModal,
+            onSpvFormBrandChange,
+            generateRandomSpvCode,
+            saveSpvAssignment,
+            deleteSpvAssignment,
+            closeSpvModal,
+            addBrand,
+            deleteBrand,
+            addOutlet,
+            deleteOutlet,
+            addDefaultEdc,
+            deleteDefaultEdc,
+            saveAdminWaNumber,
+            changeAdminPin,
+            saveCustomCloudConfig,
+            resetCustomCloudConfig,
+            exportAdminExcel,
+            closeWaGuideModal,
+            copyImageToClipboardFromGuide,
+            reportsData,
+            setoranData,
+            shareOmsetToWhatsApp,
+            shareSetoranToWhatsApp
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const today = getTodayISO();
+            document.getElementById('kasir-tanggal').value = today;
+            document.getElementById('setoran-tgl-omset').value = today;
+            document.getElementById('setoran-tgl-setor').value = today;
+
+            refreshAllDropdowns();
+            initDefaultEdcRows();
+            updateSetoranCashReference();
+            initCloudSync();
+        });
+    </script>
+</body>
+</html>
